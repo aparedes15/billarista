@@ -1,71 +1,47 @@
 package com.personal.billarista.ui.viewmodels
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 
 import com.personal.billarista.domain.model.Ball
 import com.personal.billarista.domain.model.PoolPlayer
 import com.personal.billarista.domain.usecases.IPoolGameRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-class PoolGameViewModel(private val repository: IPoolGameRepository): ViewModel()  {
+class PoolGameViewModel(repository: IPoolGameRepository) : ViewModel() {
 
-    private val _players = MutableLiveData<List<PoolPlayer>>(repository.getPlayers())
-    val players: LiveData<List<PoolPlayer>> = _players
+    private val _players = MutableStateFlow(emptyList<PoolPlayer>())
+    val players = _players.asStateFlow()
 
-    private val _balls = MutableLiveData<List<Ball>>(repository.getBalls())
-    val balls: LiveData<List<Ball>> = _balls
+    private val _balls = MutableStateFlow(emptyList<Ball>())
+    val balls = _balls.asStateFlow()
 
-    private val _playerTwo = MutableLiveData<PoolPlayer>(PoolPlayer(
-        id = 1,
-        name = "Jugador 2",
-        haveTurn = false
-    ))
-    val playerTwo: LiveData<PoolPlayer> = _playerTwo
+    private var _activePlayer : Int = 0
 
-    private val _playerOne = MutableLiveData<PoolPlayer?>(PoolPlayer(
-        id = 0,
-        name = "Jugador 1",
-        haveTurn = true
-    ))
-    val playerOne: MutableLiveData<PoolPlayer?> = _playerOne
+    init {
+        changeCounterValue(repository.getPlayers(), repository.getBalls())
+    }
 
-    private val _activePlayer = MutableLiveData(1)
-    val activePlayer: LiveData<Int> = _activePlayer
+    private fun changeCounterValue(players: List<PoolPlayer>, balls: List<Ball>) {
+        _players.value = players
+        _balls.value = balls
+    }
 
-    fun updateScore(ballId: Int) {
-        //val activePlayer = repository.getActivePlayer()
-        val ball = _balls.value?.find { it.number == ballId }
-
-        if (ball != null && !ball.isScored) {
-
-            ball.isScored = true
-
-            _activePlayer.value = _activePlayer.value?.plus(1)
-            val player = _playerOne.value
-            player?.score = player?.score?.plus(ball.number)!!
-
-            _playerOne.value = player
-
-            if(_activePlayer.value == 1) {
-                _playerOne.value?.score?.plus(ball.number)
+    fun onUpdateScore(points: Int) {
+        _players.update { currentPlayers ->
+            currentPlayers.map { player ->
+                if (player.id == _activePlayer) player.copy(score = player.score + points) else player
             }
-            else{
-                _playerTwo.value?.score?.plus(ball.number)
-            }
-
-//            activePlayer.score += ball.number
-//            _players.value = _players.value?.toMutableList()?.apply {
-//                this[activePlayer.id].score += ball.number
-//            }
-//
-//            _balls.value = _balls.value // Notificar cambio
-//            _players.value = _players.value // Notificar cambio
         }
     }
 
-    fun switchTurn() {
-        repository.switchTurn()
-        _players.value = _players.value // Notificar cambio
+    fun onSwitchTurn() {
+        _players.update { currentPlayers ->
+            currentPlayers.map { player ->
+                player.copy(haveTurn = !player.haveTurn)
+            }
+        }
+        _activePlayer =_players.value.first { player-> player.haveTurn }.id
     }
 }

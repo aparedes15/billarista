@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.personal.billarista.ui.components.VideoPlayer
+import com.personal.billarista.data.repositories.PoolGameRepository
+import com.personal.billarista.ui.screens.PoolGameScreen
 import com.personal.billarista.ui.theme.BillaristaTheme
+import com.personal.billarista.ui.viewmodels.PoolGameViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,9 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             BillaristaTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    //LoginScreen(LoginViewModel())
-                    //PoolGameScreen(PoolGameViewModel(PoolGameRepository()))
-                    VideoPlayer(url="")
+                    PoolGameScreen(PoolGameViewModel(PoolGameRepository()))
                 }
             }
         }

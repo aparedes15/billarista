@@ -23,5 +23,4 @@ class PoolGameRepository : IPoolGameRepository {
     }
 
     override fun getActivePlayer() : PoolPlayer? = players.firstOrNull { it.haveTurn }
-
 }

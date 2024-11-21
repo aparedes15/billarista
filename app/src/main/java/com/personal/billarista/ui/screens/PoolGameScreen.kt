@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,7 +26,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,9 +38,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personal.billarista.R
 import com.personal.billarista.domain.model.Ball
-import com.personal.billarista.domain.model.PoolPlayer
 import com.personal.billarista.ui.viewmodels.PoolGameViewModel
 
 @Composable
@@ -52,41 +50,20 @@ fun PoolGameScreen(viewModel: PoolGameViewModel) {
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
     ) {
-
-        val playerOne by viewModel.playerOne.observeAsState(
-            initial = PoolPlayer(
-                id = 0,
-                name = "Jugador 1",
-                haveTurn = true
-            )
-        )
-        val playerTwo by viewModel.playerTwo.observeAsState(
-            initial = PoolPlayer(
-                id = 1,
-                name = "Jugador 2",
-                haveTurn = false
-            )
-        )
-
-        val activePlayer by viewModel.activePlayer.observeAsState(
-            initial = 1
-        )
-        Text("${playerOne?.score}")
+        val players by viewModel.players.collectAsStateWithLifecycle()
         Row {
-            playerOne?.name?.let {
-                playerOne?.score?.let { it1 ->
-                    playerOne?.balls?.let { it2 ->
-                        Player(
-                            Modifier
-                                .fillMaxSize()
-                                .weight(4F),
-                            it,
-                            it1,
-                            it2
-                        )
-                    }
+            Player(
+                Modifier
+                    .fillMaxSize()
+                    .weight(4f),
+                players[0].name,
+                players[0].score,
+                players[0].balls,
+                players[0].haveTurn,
+                onPlayerClick = {
+                    if (!players[0].haveTurn) viewModel.onSwitchTurn()
                 }
-            }
+            )
             CentralPanel(
                 Modifier
                     .fillMaxSize()
@@ -96,9 +73,13 @@ fun PoolGameScreen(viewModel: PoolGameViewModel) {
                 Modifier
                     .fillMaxSize()
                     .weight(4f),
-                playerTwo.name,
-                playerTwo.score,
-                playerTwo.balls
+                players[1].name,
+                players[1].score,
+                players[1].balls,
+                players[1].haveTurn,
+                onPlayerClick = {
+                    if (!players[1].haveTurn) viewModel.onSwitchTurn()
+                }
             )
         }
     }
@@ -115,7 +96,7 @@ fun CentralPanel(modifier: Modifier, viewModel: PoolGameViewModel) {
 
 @Composable
 fun ScoreSelection(viewModel: PoolGameViewModel) {
-    val balls by viewModel.balls.observeAsState(emptyList())
+    val balls by viewModel.balls.collectAsStateWithLifecycle()
 
     LazyVerticalGrid(
         modifier = Modifier.padding(top = 35.dp),
@@ -127,7 +108,7 @@ fun ScoreSelection(viewModel: PoolGameViewModel) {
         items(balls) { ball ->
             IconButton(
                 onClick = {
-                    viewModel.updateScore(
+                    viewModel.onUpdateScore(
                         ball.number
                     )
                 },
@@ -155,32 +136,56 @@ fun PrincipalCommands() {
 }
 
 @Composable
-fun Player(modifier: Modifier, name: String, score: Int, balls: ArrayList<Ball>) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .padding(10.dp)
-            .clip(
-                RoundedCornerShape(
-                    topStart = 20.dp,
-                    topEnd = 20.dp,
-                    bottomStart = 20.dp,
-                    bottomEnd = 20.dp
-                )
+fun Player(
+    modifier: Modifier,
+    name: String,
+    score: Int,
+    balls: ArrayList<Ball>,
+    haveTurn: Boolean,
+    onPlayerClick: () -> Unit,
+) {
+
+    val selectedBoxModifier = modifier
+        .fillMaxWidth()
+        .fillMaxHeight()
+        .padding(5.dp)
+        .clip(
+            RoundedCornerShape(
+                topStart = 20.dp,
+                topEnd = 20.dp,
+                bottomStart = 20.dp,
+                bottomEnd = 20.dp
             )
-            .border(
-                10.dp,
-                Color(0xFFFFA500),
-                RoundedCornerShape(
-                    topStart = 20.dp,
-                    topEnd = 20.dp,
-                    bottomStart = 20.dp,
-                    bottomEnd = 20.dp
-                )
+        )
+        .border(
+            5.dp,
+            Color(0xFFFFA500),
+            RoundedCornerShape(
+                topStart = 20.dp,
+                topEnd = 20.dp,
+                bottomStart = 20.dp,
+                bottomEnd = 20.dp
             )
-            .background(Color(red = 1f, green = 1f, blue = 1f, alpha = 1f))
-    ) {
+        )
+        .background(Color(red = 1f, green = 1f, blue = 1f, alpha = 1f))
+    val unSelectedBoxModifier = modifier
+        .fillMaxWidth()
+        .fillMaxHeight()
+        .padding(5.dp)
+        .border(
+        5.dp,
+        Color(0xFF030303),
+        RoundedCornerShape(
+            topStart = 20.dp,
+            topEnd = 20.dp,
+            bottomStart = 20.dp,
+            bottomEnd = 20.dp
+        )
+    )
+
+    val currentModifier = if (haveTurn)selectedBoxModifier  else unSelectedBoxModifier
+
+    Surface(modifier = currentModifier, onClick = onPlayerClick) {
         Column(modifier.padding(vertical = 10.dp)) {
             Text(
                 modifier = Modifier
@@ -220,6 +225,7 @@ fun Player(modifier: Modifier, name: String, score: Int, balls: ArrayList<Ball>)
                 }
             }
         }
+
     }
 }
 
